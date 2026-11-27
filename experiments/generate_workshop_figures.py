@@ -194,7 +194,7 @@ def make_fig2():
         ("D4_Flatten",          "Flatten\n(12.5% $D_4$)", C_FLAT, "o", (-34, -22)),
         ("D4_GAP",              "GAP",                    C_GAP,  "s", (5, -3)),
         ("D4_OrbitPerm_K6",     "OrbitPerm",              C_ORB,  "D", (5, 2)),
-        ("D4_FixedGaussRad_K6", "FixedGauss",             C_G6,   "v", (5, 2)),
+        ("D4_FixedGaussRad_K6", "FixedGauss",             C_G6,   "v", (-4, 16)),
         ("D4_Radial_K6",        "Radial",                 C_RAD,  "^", (5, -2)),
         ("D4_CentroidRad_K6",   "CentroidRad",            C_CRAD, "P", (5, -8)),
     ]
@@ -216,8 +216,8 @@ def make_fig2():
                 arrowprops=dict(arrowstyle="->", color=C_FLAT, ls="--", lw=0.7))
     ax.text(pil_f - 0.8, wc_d4 - 1.1, "WC-$D_4$\n(84.4%)", fontsize=5.6, color=C_FLAT, ha="right")
 
-    ax.set_xlim(3.5, 21.5)
-    ax.set_ylim(82.5, 93.8)
+    ax.set_xlim(3.2, 21.5)
+    ax.set_ylim(82.5, 94.2)
     ax.set_xlabel("32-view PIL flip rate (%)")
     ax.set_ylabel("5-fold CV accuracy (%)")
     ax.set_title("(a) Accuracy vs. stability", fontsize=7.8, fontweight="bold", pad=5)
