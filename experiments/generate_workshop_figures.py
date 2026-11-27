@@ -3,10 +3,10 @@ Generate the 2 publication-grade, compact inline vector figures for the NeurIPS 
   - fig1_mechanism_and_parity.pdf (5.5 x 2.15 in):
       (a) MiraBest FRI vs. FRII cutouts with radial ring schematic
       (b) Stage-wise exact-D4 relative equivariance error (150^2 vs 151^2 vs stride-1 ctrl)
-      (c) Visual pooling mask schematic: Fixed Radial vs. OrbitPerm vs. CentroidRadial (shifted)
+      (c) Pooling mask schematic: Radial vs. Orbit-union vs. Centred Gaussian
   - fig2_pareto_and_shifts.pdf (5.5 x 2.25 in):
       (a) Long-budget 5-fold CV accuracy vs. 32-view PIL flip rate (with exact D4 flips & 8x D4-TTA)
-      (b) Off-center astrometric shift stress test (Delta = 0..12 px: CentroidRadial flat at ~90%!)
+      (b) Off-centre shift stress test (Delta = 0..12 px)
       (c) Budget sensitivity (Short E2E ~300 steps vs Long E2E ~1,080 steps vs Frozen Trunk ~3.4k steps)
 """
 import os
@@ -146,14 +146,14 @@ def make_fig1():
     crad_map = np.argmin(np.abs(rr_s[:, :, None] - centers[None, None, :]), axis=-1)
 
     cmap = plt.get_cmap("viridis", 6)
-    for idx_m, (mp, ttl) in enumerate([(rad_map, "Radial"), (orb_map, "OrbitPerm"), (crad_map, "CentroidRad")]):
+    for idx_m, (mp, ttl) in enumerate([(rad_map, "Radial"), (orb_map, "Orbit-\nunion"), (crad_map, "Centred\nGaussian")]):
         ax = fig.add_subplot(gs_c[idx_m])
         ax.imshow(mp, cmap=cmap, vmin=0, vmax=5, origin="lower", interpolation="nearest")
         if idx_m == 2:
             ax.plot(cx, cy, "+", color="white", ms=4.5, mew=1.0)
         ax.set_xticks([])
         ax.set_yticks([])
-        ax.set_title(ttl, fontsize=6.4, pad=2.5)
+        ax.set_title(ttl, fontsize=6.0, pad=2.5, linespacing=0.95, va="bottom")
         for sp in ax.spines.values():
             sp.set_linewidth(0.5)
             sp.set_color("#444444")
@@ -168,7 +168,7 @@ def make_fig1():
 
 
 def make_fig2():
-    fig, axes = plt.subplots(1, 3, figsize=(5.5, 2.22), gridspec_kw={"width_ratios": [1.15, 1.25, 1.05], "wspace": 0.34})
+    fig, axes = plt.subplots(1, 3, figsize=(5.5, 2.22), gridspec_kw={"width_ratios": [1.15, 1.25, 1.05], "wspace": 0.40})
     fig.subplots_adjust(left=0.08, right=0.985, top=0.86, bottom=0.20)
 
     df_w1 = pd.concat([
@@ -193,10 +193,10 @@ def make_fig2():
     specs = [
         ("D4_Flatten",          "Flatten\n(12.5% $D_4$)", C_FLAT, "o", (-34, -22)),
         ("D4_GAP",              "GAP",                    C_GAP,  "s", (5, -3)),
-        ("D4_OrbitPerm_K6",     "OrbitPerm",              C_ORB,  "D", (5, 2)),
-        ("D4_FixedGaussRad_K6", "FixedGauss",             C_G6,   "v", (-4, 16)),
+        ("D4_OrbitPerm_K6",     "Orbit-union",            C_ORB,  "D", (5, 2)),
+        ("D4_FixedGaussRad_K6", "Fixed Gaussian",         C_G6,   "v", (-4, 16)),
         ("D4_Radial_K6",        "Radial",                 C_RAD,  "^", (5, -2)),
-        ("D4_CentroidRad_K6",   "CentroidRad",            C_CRAD, "P", (5, -8)),
+        ("D4_CentroidRad_K6",   "Centred Gaussian",       C_CRAD, "P", (5, -8)),
     ]
     for mn, lbl, col, mk, offset in specs:
         g = df_w1[df_w1["model"] == mn]
@@ -204,7 +204,7 @@ def make_fig2():
         pil = g["d16_flipped"].mean() * 100.0
         ax.scatter(pil, acc, color=col, marker=mk, s=34, zorder=4, edgecolors="white", linewidths=0.4)
         ax.annotate(lbl, xy=(pil, acc), xytext=offset, textcoords="offset points",
-                    fontsize=6.0, color=col, fontweight="bold" if mn in ("D4_CentroidRad_K6", "D4_Radial_K6", "D4_OrbitPerm_K6") else "normal")
+                    fontsize=6.0, color=col)
     # Also mark Flatten Worst-Case D4 accuracy!
     gf = df_w1[df_w1["model"] == "D4_Flatten"]
     d4_cols = [f"d4_m{k}" for k in range(8)]
@@ -225,15 +225,15 @@ def make_fig2():
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # --- Panel (b): Off-center shift stress test (0..12 px) ---
+    # --- Panel (b): Off-centre shift stress test (0..12 px) ---
     ax = axes[1]
     deltas = [0, 2, 4, 8, 12]
     curve_specs = [
-        ("D4_CentroidRad_K6",   "CentroidRad", C_CRAD, "-P",  1.7, 6),
+        ("D4_CentroidRad_K6",   "Centred Gaussian", C_CRAD, "-P",  1.7, 6),
         ("D4_GAP",              "GAP",         C_GAP,  "--s", 1.15, 3),
-        ("D4_FixedGaussRad_K6", "FixedGauss",  C_G6,   "-v",  1.25, 5),
+        ("D4_FixedGaussRad_K6", "Fixed Gaussian",   C_G6,   "-v",  1.25, 5),
         ("D4_Radial_K6",        "Radial",      C_RAD,  "-^",  1.2, 4),
-        ("D4_OrbitPerm_K6",     "OrbitPerm",   C_ORB,  "-D",  1.15, 3),
+        ("D4_OrbitPerm_K6",     "Orbit-union",      C_ORB,  "-D",  1.15, 3),
         ("D4_Flatten",          "Flatten",     C_FLAT, "-o",  1.15, 3),
     ]
     for mn, lbl, col, fmt, lw, z in curve_specs:
@@ -243,13 +243,13 @@ def make_fig2():
 
     ax.set_xticks(deltas)
     ax.set_xlim(-0.5, 12.6)
-    ax.set_ylim(54.5, 95)
-    ax.set_xlabel(r"Off-center shift $\Delta$ (px)")
+    ax.set_ylim(48, 95)
+    ax.set_xlabel(r"Off-centre shift $\Delta$ (px)")
     ax.set_ylabel("Mean accuracy (%)")
-    ax.set_title("(b) Off-center shift stress", fontsize=7.8, fontweight="bold", pad=5)
+    ax.set_title("(b) Off-centre shift stress", fontsize=7.8, fontweight="bold", pad=5)
     ax.grid(True, ls=":", lw=0.4, alpha=0.5)
-    ax.legend(loc="lower left", frameon=True, framealpha=0.94, edgecolor="#cccccc",
-              ncol=2, columnspacing=0.6, handlelength=1.4, borderpad=0.25, labelspacing=0.2)
+    ax.legend(loc="lower left", frameon=True, framealpha=0.94, edgecolor="#cccccc", fontsize=5.4,
+              ncol=2, columnspacing=0.5, handlelength=1.1, borderpad=0.25, labelspacing=0.15)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
@@ -274,7 +274,7 @@ def make_fig2():
     }
     for mn, lbl, col, mk in [
         ("D4_Flatten",      "Flatten",   C_FLAT, "o"),
-        ("D4_OrbitPerm_K6", "OrbitPerm", C_ORB,  "D"),
+        ("D4_OrbitPerm_K6", "Orbit-union", C_ORB,  "D"),
         ("D4_Radial_K6",    "Radial",    C_RAD,  "^"),
         ("D4_GAP",          "GAP",       C_GAP,  "s"),
     ]:
