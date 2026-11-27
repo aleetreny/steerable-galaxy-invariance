@@ -89,7 +89,7 @@ For classification, we run stratified five-fold cross-validation over the $833$ 
 
 \begin{table}[!t]
 \centering
-\caption{Five-fold cross-validation on MiraBest Confident ($N=833$, native $150^2$). Top: $120$-epoch training ($1{,}080$ steps) and exact 8-view $D_4$-TTA. Bottom: $60$-epoch training ($300$ steps) and three-seed means ($2{,}499$ evaluations per head). Acc: accuracy (galaxies correct); flip columns: galaxies whose label changes in at least one view (\% of $833$); WC-$D_4$: correct in all eight exact $D_4$ views; `---' indicates not evaluated. Bold: best single-pass exact-$D_4$ head in each column of the 120-epoch block.}
+\caption{Five-fold cross-validation on MiraBest Confident ($N=833$, native $150^2$). Top: $120$-epoch training ($1{,}080$ steps) and exact 8-view $D_4$-TTA. Bottom: $60$-epoch training ($300$ steps) and three-seed means ($2{,}499$ evaluations per head). Acc: accuracy (galaxies correct); flip columns: galaxies whose label changes in at least one view (\% of $833$); WC-$D_4$: correct in all eight exact $D_4$ views; `---' indicates not evaluated.}
 \label{tab:main_cv}
 \scriptsize
 \setlength{\tabcolsep}{1.7pt}
@@ -101,10 +101,10 @@ For classification, we run stratified five-fold cross-validation over the $833$ 
 $D_4$ Flatten & $2{,}498{,}774$ & $1\times$ & $92.20\ (768)$ & $84.39$ & $0.241$ & $0.038$ & $104\ (12.5\%)$ & $158\ (19.0\%)$ \\
 $D_4$ Flatten + $D_4$-TTA & $2{,}498{,}774$ & $8\times$ & $92.80\ (773)$ & $92.80$ & $0.196$ & $0.023$ & $0\ (0.0\%)$ & --- \\
 $D_4$ GAP & $12{,}374$ & $1\times$ & $87.03\ (725)$ & $87.03$ & $0.320$ & $0.027$ & $0\ (0.0\%)$ & $64\ (7.7\%)$ \\
-$D_4$ Orbit-union ($K=6$) & $21{,}974$ & $1\times$ & $\mathbf{91.84}\ (765)$ & $\mathbf{91.84}$ & $\mathbf{0.218}$ & $0.025$ & $0\ (0.0\%)$ & $67\ (8.0\%)$ \\
+$D_4$ Orbit-union ($K=6$) & $21{,}974$ & $1\times$ & $91.84\ (765)$ & $91.84$ & $0.218$ & $0.025$ & $0\ (0.0\%)$ & $67\ (8.0\%)$ \\
 $D_4$ Radial ($K=6$) & $21{,}974$ & $1\times$ & $90.28\ (752)$ & $90.28$ & $0.279$ & $0.029$ & $0\ (0.0\%)$ & $45\ (5.4\%)$ \\
-$D_4$ Fixed Gaussian ($K=6$) & $21{,}974$ & $1\times$ & $91.00\ (758)$ & $91.00$ & $0.250$ & $0.024$ & $0\ (0.0\%)$ & $\mathbf{39}\ (4.7\%)$ \\
-$D_4$ Centred Gaussian ($K=6$) & $21{,}974$ & $1\times$ & $89.68\ (747)$ & $89.68$ & $0.265$ & $\mathbf{0.020}$ & $0\ (0.0\%)$ & $55\ (6.6\%)$ \\
+$D_4$ Fixed Gaussian ($K=6$) & $21{,}974$ & $1\times$ & $91.00\ (758)$ & $91.00$ & $0.250$ & $0.024$ & $0\ (0.0\%)$ & $39\ (4.7\%)$ \\
+$D_4$ Centred Gaussian ($K=6$) & $21{,}974$ & $1\times$ & $89.68\ (747)$ & $89.68$ & $0.265$ & $0.020$ & $0\ (0.0\%)$ & $55\ (6.6\%)$ \\
 \midrule
 \multicolumn{9}{@{}l}{\textit{60 epochs, 300 steps and three-seed check}} \\
 Vanilla CNN (BlurPool) & $2{,}498{,}774$ & $1\times$ & $91.84\ (765)$ & $83.55$ & $0.239$ & $0.025$ & $111\ (13.3\%)$ & $165\ (19.8\%)$ \\
@@ -130,7 +130,7 @@ Training for $120$ epochs ($1{,}080$ steps) narrows the gap, though not in the s
 
 \begin{table}[!t]
 \centering
-\caption{Off-centre shift accuracy (\%) at $\Delta{=}0,4,8,12$~px (invariant heads: $0.0\%$ $D_4$ flips; Flatten: $12.5{\to}33.2\%$), frozen Flatten-trunk refits ($N{=}833$), and short-budget Uncertain ($N{=}389$, $1{,}945$ evaluations per head; accuracy and flip rates in \%), where invariant heads still never flip. Bold: best exact-$D_4$ head per column (ties unmarked); `---' indicates not evaluated.}
+\caption{Off-centre shift accuracy (\%) at $\Delta{=}0,4,8,12$~px (invariant heads: $0.0\%$ $D_4$ flips; Flatten: $12.5{\to}33.2\%$), frozen Flatten-trunk refits ($N{=}833$), and short-budget Uncertain ($N{=}389$, $1{,}945$ evaluations per head; accuracy and flip rates in \%), where invariant heads still never flip. `---' indicates not evaluated.}
 \label{tab:diag}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -142,10 +142,10 @@ Training for $120$ epochs ($1{,}080$ steps) narrows the gap, though not in the s
 \midrule
 $D_4$ Flatten & $92.20$ & $83.28$ & $66.39$ & $66.45$ & $91.36$ / $0.217$ & $91.00$ / $0.351$ & $64.5$ & $21.9$ & $33.7$ \\
 $D_4$ GAP & $87.03$ & $87.15$ & $87.15$ & $86.88$ & $83.91$ / $0.474$ & $84.27$ / $0.366$ & $63.4$ & $0.0$ & $16.2$ \\
-$D_4$ Orbit-union & $\mathbf{91.84}$ & $84.66$ & $67.35$ & $64.32$ & $87.27$ / $0.315$ & $89.08$ / $0.296$ & $63.4$ & $0.0$ & $16.5$ \\
-$D_4$ Radial & $90.28$ & $89.56$ & $78.66$ & $72.21$ & $\mathbf{88.00}$ / $\mathbf{0.286}$ & $\mathbf{91.60}$ / $\mathbf{0.251}$ & $63.3$ & $0.0$ & $\mathbf{11.0}$ \\
+$D_4$ Orbit-union & $91.84$ & $84.66$ & $67.35$ & $64.32$ & $87.27$ / $0.315$ & $89.08$ / $0.296$ & $63.4$ & $0.0$ & $16.5$ \\
+$D_4$ Radial & $90.28$ & $89.56$ & $78.66$ & $72.21$ & $88.00$ / $0.286$ & $91.60$ / $0.251$ & $63.3$ & $0.0$ & $11.0$ \\
 $D_4$ Fixed Gaussian & $91.00$ & $89.74$ & $86.37$ & $78.33$ & --- & --- & --- & --- & --- \\
-$D_4$ Centred Gaussian & $89.68$ & $\mathbf{89.92}$ & $\mathbf{90.07}$ & $\mathbf{89.86}$ & --- & --- & --- & --- & --- \\
+$D_4$ Centred Gaussian & $89.68$ & $89.92$ & $90.07$ & $89.86$ & --- & --- & --- & --- & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -249,7 +249,7 @@ Centred Gaussian $-$ Fixed Gaussian & $-1.32\ [-3.00, +0.36]$ & $0.1690\ (0.5069
 
 \begin{table}[!htbp]
 \centering
-\caption{Complete $2\times 5$ crossed frozen-trunk ablation ($N=833$, exact unclipped logit NLL). All five heads refitted on both frozen Flatten- and Radial-trained trunks under matched short protocol ($300$ steps, $O(2)$) vs.\ 8-view schedule ($3.4\text{k}$ steps). $D_4$/PIL: exact-$D_4$ and 32-view PIL flip counts out of $833$; $n$: galaxies correct. Bold: best exact-$D_4$ head per column within each trunk; the all-zero $D_4$ column is unmarked.}
+\caption{Complete $2\times 5$ crossed frozen-trunk ablation ($N=833$, exact unclipped logit NLL). All five heads refitted on both frozen Flatten- and Radial-trained trunks under matched short protocol ($300$ steps, $O(2)$) vs.\ 8-view schedule ($3.4\text{k}$ steps). $D_4$/PIL: exact-$D_4$ and 32-view PIL flip counts out of $833$; $n$: galaxies correct.}
 \label{tab:app_crossed}
 \scriptsize
 \setlength{\tabcolsep}{3.4pt}
@@ -264,14 +264,14 @@ Centred Gaussian $-$ Fixed Gaussian & $-1.32\ [-3.00, +0.36]$ & $0.1690\ (0.5069
   & GAP & $83.91$ & $0.474$ & $0/108$ & $84.27\ (702)$ & $0.366$ & $0$ & $97$ \\
   & Global statistics & $81.99$ & $0.417$ & $0/151$ & $85.35\ (711)$ & $0.342$ & $0$ & $119$ \\
   & Orbit-union & $87.27$ & $0.315$ & $0/93$ & $89.08\ (742)$ & $0.296$ & $0$ & $115$ \\
-  & Radial ($K=6$) & $\mathbf{88.00}$ & $\mathbf{0.286}$ & $\mathbf{0/59}$ & $\mathbf{91.60}\ (763)$ & $\mathbf{0.251}$ & $0$ & $\mathbf{57}$ \\
+  & Radial ($K=6$) & $88.00$ & $0.286$ & $0/59$ & $91.60\ (763)$ & $0.251$ & $0$ & $57$ \\
 \midrule
 \multirow{5}{*}{Radial}
   & Flatten & $89.56$ & $0.270$ & $127/171$ & $88.84\ (740)$ & $0.380$ & $106$ & $202$ \\
   & GAP & $80.19$ & $0.484$ & $0/129$ & $84.03\ (700)$ & $0.370$ & $0$ & $87$ \\
   & Global statistics & $79.59$ & $0.452$ & $0/136$ & $86.07\ (717)$ & $0.351$ & $0$ & $136$ \\
-  & Orbit-union & $86.19$ & $0.341$ & $0/91$ & $\mathbf{90.04}\ (750)$ & $\mathbf{0.275}$ & $0$ & $97$ \\
-  & Radial ($K=6$) & $\mathbf{88.24}$ & $\mathbf{0.299}$ & $\mathbf{0/45}$ & $89.80\ (748)$ & $0.343$ & $0$ & $\mathbf{48}$ \\
+  & Orbit-union & $86.19$ & $0.341$ & $0/91$ & $90.04\ (750)$ & $0.275$ & $0$ & $97$ \\
+  & Radial ($K=6$) & $88.24$ & $0.299$ & $0/45$ & $89.80\ (748)$ & $0.343$ & $0$ & $48$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -282,7 +282,7 @@ Centred Gaussian $-$ Fixed Gaussian & $-1.32\ [-3.00, +0.36]$ & $0.1690\ (0.5069
 
 \begin{table}[!htbp]
 \centering
-\caption{Full off-centre cutout shift breakdown ($\Delta\in\{0,2,4,8,12\}$~px; $833$ canonical at $\Delta=0$, $3{,}332$ shifted evals per nonzero $\Delta$). Accuracy (\%) and exact-$D_4$ flip rate (\%) at each shift, plus conditional per-galaxy paired $\text{mean}\pm 1.96\,\text{SE}$ intervals for Centred Gaussian minus each baseline at $\Delta=12$~px. Bold: best exact-$D_4$ head per shift.}
+\caption{Full off-centre cutout shift breakdown ($\Delta\in\{0,2,4,8,12\}$~px; $833$ canonical at $\Delta=0$, $3{,}332$ shifted evals per nonzero $\Delta$). Accuracy (\%) and exact-$D_4$ flip rate (\%) at each shift, plus conditional per-galaxy paired $\text{mean}\pm 1.96\,\text{SE}$ intervals for Centred Gaussian minus each baseline at $\Delta=12$~px.}
 \label{tab:app_shifts}
 \scriptsize
 \setlength{\tabcolsep}{1.5pt}
@@ -292,10 +292,10 @@ Centred Gaussian $-$ Fixed Gaussian & $-1.32\ [-3.00, +0.36]$ & $0.1690\ (0.5069
 \midrule
 $D_4$ Flatten & $92.20\ (12.5\%)$ & $90.37\ (13.6\%)$ & $83.28\ (18.3\%)$ & $66.39\ (22.6\%)$ & $66.45\ (33.2\%)$ & $+23.41 \pm 2.48$~pp \\
 $D_4$ GAP & $87.03\ (0.0\%)$ & $86.52\ (0.0\%)$ & $87.15\ (0.0\%)$ & $87.15\ (0.0\%)$ & $86.88\ (0.0\%)$ & $+2.97 \pm 2.01$~pp \\
-$D_4$ Orbit-union & $\mathbf{91.84}\ (0.0\%)$ & $\mathbf{90.43}\ (0.0\%)$ & $84.66\ (0.0\%)$ & $67.35\ (0.0\%)$ & $64.32\ (0.0\%)$ & $+25.54 \pm 2.85$~pp \\
+$D_4$ Orbit-union & $91.84\ (0.0\%)$ & $90.43\ (0.0\%)$ & $84.66\ (0.0\%)$ & $67.35\ (0.0\%)$ & $64.32\ (0.0\%)$ & $+25.54 \pm 2.85$~pp \\
 $D_4$ Radial & $90.28\ (0.0\%)$ & $90.19\ (0.0\%)$ & $89.56\ (0.0\%)$ & $78.66\ (0.0\%)$ & $72.21\ (0.0\%)$ & $+17.65 \pm 2.27$~pp \\
 $D_4$ Fixed Gaussian & $91.00\ (0.0\%)$ & $90.28\ (0.0\%)$ & $89.74\ (0.0\%)$ & $86.37\ (0.0\%)$ & $78.33\ (0.0\%)$ & $+11.52 \pm 2.22$~pp \\
-$D_4$ Centred Gaussian & $89.68\ (0.0\%)$ & $89.83\ (0.0\%)$ & $\mathbf{89.92}\ (0.0\%)$ & $\mathbf{90.07}\ (0.0\%)$ & $\mathbf{89.86}\ (0.0\%)$ & --- \\
+$D_4$ Centred Gaussian & $89.68\ (0.0\%)$ & $89.83\ (0.0\%)$ & $89.92\ (0.0\%)$ & $90.07\ (0.0\%)$ & $89.86\ (0.0\%)$ & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
