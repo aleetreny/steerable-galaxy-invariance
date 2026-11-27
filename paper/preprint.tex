@@ -5,7 +5,7 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{amsfonts,amsmath,amssymb,amsthm}
@@ -31,7 +31,7 @@
 \maketitle
 
 \begin{abstract}
-A radio galaxy has no preferred sky orientation, yet $E(2)$-steerable CNNs can lose exact invariance to the eight square-lattice rotations and reflections ($D_4$) before classification. Auditing Scaife and Porter's public MiraBest code (commit~\texttt{90d104b3}), we trace two mechanisms whose pooling operator also appears in modern \texttt{escnn}: flattening a post-\texttt{GroupPooling} grid drops the affine orbit-constancy guarantee $P_g^\top w = w$, and one-pixel padding ($150\to 151$) flips pre-decimation parity from odd ($147$) to even ($148$), inflating stride-2 error from $1.07\times 10^{-7}$ to $24.9\%$. On MiraBest ($N=833$, 5-fold CV), flattened $D_4$ models flip on $9.8$--$12.5\%$ of galaxies (worst-case accuracy $84.4\%$), while global average pooling loses $5.2$--$10.2$~pp. Parameter-matched orbit-union and radial readouts ($113.7\times$ smaller heads, one pass) reach $90.3$--$91.8\%$ accuracy with $0.0\%$ exact flips under longer training, yet fixed-centre masks drop $12.7$--$27.5$~pp under $12$~px cutout shifts. Anchoring identical smooth Gaussian rings to the activation centre of mass preserves exact $D_4$ invariance ($0.0\%$ flips) and keeps mean accuracy at $89.7$--$90.1\%$ across $0$--$12$~px shifts ($+11.5\pm 2.2$~pp over the matched fixed-centre Gaussian control at $12$~px).
+A radio galaxy has no preferred sky orientation, yet $E(2)$-steerable CNNs can lose exact invariance to the eight square-lattice rotations and reflections ($D_4$) before classification. In the released MiraBest model (commit~\texttt{90d104b3}), \texttt{GroupPooling} leaves a spatial map that the classifier flattens. Padding the input by one pixel ($150\to 151$) also changes which locations survive stride-two pooling, raising the relative equivariance error at the first pooling layer from $1.07\times 10^{-7}$ to $24.9\%$. On MiraBest ($N=833$, five-fold cross-validation), flattened $D_4$ models flip labels on $9.8$--$12.5\%$ of galaxies (worst-case accuracy $84.4\%$), while global average pooling loses $5.2$--$10.2$ percentage points. Parameter-matched orbit-union and radial readouts ($113.7\times$ smaller heads, one forward pass) reach $90.3$--$91.8\%$ accuracy with $0.0\%$ exact flips under longer training, yet fixed-centre masks drop $12.7$--$27.5$ percentage points under $12$-pixel cutout shifts. Anchoring the same smooth Gaussian rings to the activation centre of mass preserves exact $D_4$ invariance ($0.0\%$ flips) and keeps mean accuracy at $89.7$--$90.1\%$ across $0$--$12$-pixel shifts ($+11.5\pm 2.2$ percentage points over fixed-centre Gaussian rings at $12$ pixels).
 \end{abstract}
 
 \section{Introduction}
@@ -41,7 +41,7 @@ Turn a radio-telescope cutout of a galaxy by $90^\circ$. Every pixel moves, yet 
 
 Group-equivariant~\cite{cohen2016group} and $E(2)$-steerable CNNs~\cite{weiler2019general,cesa2022program,bronstein2021geometric} were adopted in astronomy to enforce orientation symmetry architecturally~\cite{scaife2021fanaroff,bowles2021e2,pandya2023e2,porter2023mirabest}, alongside attention, Bayesian, self-supervised, and VLM studies on MiraBest~\cite{bowles2021attention,mohan2022quantifying,slijepcevic2024radio,drozdova2025radio}. Scaife and Porter~\cite{scaife2021fanaroff} built $E(2)$-steerable LeNets~\cite{lecun1998gradient} on MiraBest, listing \emph{Global Average Pool} in Table~4 and stating guaranteed orientation-invariant classification in \S5.2 (while noting masking, interpolation, and discretisation limits in \S3, \S6.4).
 
-In the pinned public code (commit~\texttt{90d104b3}~\cite{scaife2021code}), the dense classifier receives a flattened $36\times 36$ map, and $150^2$ cutouts are padded to $151^2$. The released trunk uses equivariant convolutions, yet its sampling grid breaks exact equivariance and its readout drops the guarantee. Without inferring which private checkpoints produced Table~5 of~\cite{scaife2021fanaroff}, we test each operation separately~\cite{zhang2019making,xu2021group,edixhoven2023using,rahman2025group}: (1)~we state the affine orbit-constancy condition (Prop.~\ref{prop:readout}), localise the stride-2 parity break at \texttt{Pool1}, and verify by source inspection that \texttt{escnn v1.0.11}~\cite{cesa2022program} retains the same pooling operator; (2)~we benchmark parameter-matched invariant readouts and full-group logit averaging~\cite{puny2022frame} on MiraBest ($N=833$ Confident, $389$ Uncertain); and (3)~we test shifts up to $12$~px with a matched fixed-centre Gaussian control separating smooth rings from dynamic centring. Code and per-galaxy CSVs are available at \url{https://github.com/aleetreny/steerable-galaxy-invariance}.
+In the pinned public code (commit~\texttt{90d104b3}~\cite{scaife2021code}), the dense classifier receives a flattened $36\times 36$ map, and $150^2$ cutouts are padded to $151^2$. The released trunk uses equivariant convolutions, yet its sampling grid breaks exact equivariance and its readout drops the guarantee. Without inferring which private checkpoints produced Table~5 of~\cite{scaife2021fanaroff}, we first test where the released model loses equivariance and when its classifier preserves the remaining symmetry~\cite{zhang2019making,xu2021group,edixhoven2023using,rahman2025group}. We then compare invariant readouts with matched parameter counts against full-group logit averaging~\cite{puny2022frame} on MiraBest ($N=833$ Confident, $389$ Uncertain). Finally, after shifting each cutout by up to $12$ pixels, we compare the same Gaussian rings centred on the image grid and on the activation centroid. Code and per-galaxy CSVs are available at \url{https://github.com/aleetreny/steerable-galaxy-invariance}.
 
 \section{Two Places Where Exact $D_4$ Invariance Breaks}
 \label{sec:theory}
@@ -55,39 +55,33 @@ Let $h(F)=W\operatorname{vec}(F)+b$ be an affine layer with channel-$c$ weight s
 
 \emph{Proof sketch.} Unit $j$'s pre-activation shifts by $\sum_c ((P_g^\top - I)w_{j,c})^\top\operatorname{vec}(F_c)$, which vanishes on $\mathbb{R}^{C\times S\times S}$ iff $(P_g^\top - I)w_{j,c}=0$ (full proof in App.~\ref{app:proofs}). \hfill$\square$
 
-\textbf{Readout design.} Unconstrained flattening ($20{,}736\to 120$, $2{,}498{,}774$ head weights vs.\ $8{,}514$ conv weights in $D_4$) permits non-invariant weights; \texttt{GAP} ($K=1$, $12{,}374$ params) satisfies $MP_g=M$ trivially while discarding spatial layout. We compare five exact-$D_4$-invariant readouts matched at $96$ features ($16\times 6$) and $21{,}974$ head weights ($113.7\times$ fewer head, $82.2\times$ fewer total weights than \texttt{Flatten}; Fig.~\ref{fig:mechanism}c):
-(i)~\texttt{Global-6Stat}: six permutation-invariant summary statistics (mean, std, max, $q_{75}$, $q_{90}$, RMS);
-(ii)~\texttt{OrbitPerm}: six disjoint unions of exact $D_4$ orbits on $36^2$ (areas $36$--$340$, no ordered annuli, $\max_g |M-MP_g|=0$, mean radii $12.7$--$13.9$~px);
-(iii)~\texttt{Radial}: six disjoint concentric annuli centred at $c_0=17.5$ (areas $32$--$344$);
-(iv)~\texttt{FixedGaussRad}: six smooth overlapping Gaussian rings centred at fixed $c_0=17.5$;
-(v)~\texttt{CentroidRadial}: identical Gaussian ring centres and width $\sigma$, but anchored to the $D_4$-equivariant centre of mass $c(F)=\sum_u w(u)\,u$ of $\bar{F}(u)=\frac{1}{C}\sum_c \operatorname{ReLU}(F_c(u))+10^{-6}$, preserving $\|g\cdot u - c(g\cdot F)\|_2 = \|u - c(F)\|_2$ in real arithmetic (App.~\ref{app:proofs}).
+\textbf{Readout design.} Unconstrained flattening ($20{,}736\to 120$, $2{,}498{,}774$ head weights vs.\ $8{,}514$ conv weights in $D_4$) permits non-invariant weights; GAP ($K=1$, $12{,}374$ weights) satisfies $MP_g=M$ trivially while discarding spatial layout. We compare five exact-$D_4$-invariant readouts matched at $96$ features ($16\times 6$) and $21{,}974$ head weights ($113.7\times$ fewer head and $82.2\times$ fewer total weights than flattening; Fig.~\ref{fig:mechanism}c):
+(i)~Global statistics: six permutation-invariant summaries (mean, std, max, $q_{75}$, $q_{90}$, RMS);
+(ii)~Orbit-union (\texttt{OrbitPerm}): six disjoint unions of exact $D_4$ orbits on $36^2$ (areas $36$--$340$, no ordered annuli, $\max_g |M-MP_g|=0$, mean radii $12.7$--$13.9$~px);
+(iii)~Radial: six disjoint concentric annuli centred at $c_0=17.5$ (areas $32$--$344$);
+(iv)~Fixed Gaussian: six smooth overlapping Gaussian rings centred at fixed $c_0=17.5$;
+(v)~Centred Gaussian: the same Gaussian ring centres and width $\sigma$, anchored to the $D_4$-equivariant centre of mass $c(F)=\sum_u w(u)\,u$ of $\bar{F}(u)=\frac{1}{C}\sum_c \operatorname{ReLU}(F_c(u))+10^{-6}$, preserving $\|g\cdot u - c(g\cdot F)\|_2 = \|u - c(F)\|_2$ in real arithmetic (App.~\ref{app:proofs}).
 
-\textbf{Stride-2 parity.} Native $150^2$ cutouts are padded asymmetrically (\texttt{Pad(0,0,1,1)}) to $151^2$ in \texttt{main.py}. Both \texttt{e2cnn v0.2.3} and \texttt{escnn v1.0.11}'s \texttt{PointwiseMaxPoolAntialiased2D}~\cite{cesa2022program} apply dense $2\times 2$ max pooling before stride-2 $5\times 5$ Gaussian blur~\cite{zhang2019making}. After $5\times 5$ conv (pad~1), $150\to 148\to 147$ (\emph{odd}), so reflection $i\mapsto 146-i$ preserves stride-2 phase ($74\to 72\to 71\to 36$). Padded $151\to 149\to 148$ (\emph{even}) swaps even/odd indices under $i\mapsto 147-i$, breaking equivariance internally~\cite{xu2021group,edixhoven2023using} (and asymmetric padding fails to commute with native-grid actions; equivariant downsampling~\cite{xu2021group,rahman2025group} or shift-invariant polyphase sampling~\cite{chaman2021truly} addresses subsampling phase).
+\textbf{Stride-2 parity.} Native $150^2$ cutouts are padded asymmetrically (\texttt{Pad(0,0,1,1)}) to $151^2$ in \texttt{main.py}. Both \texttt{e2cnn v0.2.3} and \texttt{escnn v1.0.11}'s \texttt{PointwiseMaxPoolAntialiased2D}~\cite{cesa2022program} apply dense $2\times 2$ max pooling before stride-2 $5\times 5$ Gaussian blur~\cite{zhang2019making}. After a $5\times 5$ convolution (padding~1), $150\to 148\to 147$ (\emph{odd}), so reflection $i\mapsto 146-i$ preserves stride-2 phase ($74\to 72\to 71\to 36$). Padded $151\to 149\to 148$ (\emph{even}) swaps even and odd indices under $i\mapsto 147-i$, breaking equivariance internally~\cite{xu2021group,edixhoven2023using}; asymmetric padding also fails to commute with native-grid actions, whereas equivariant downsampling~\cite{xu2021group,rahman2025group} or polyphase sampling~\cite{chaman2021truly} preserves subsampling phase.
 
 \begin{figure}[!t]
   \centering
   \includegraphics[width=0.79\textwidth]{figures/fig1_mechanism_and_parity.pdf}
-  \caption{\textbf{Morphology, parity audit, and exact-$D_4$ readouts.} \textbf{(a)}~MiraBest FRI vs.\ FRII cutouts with $K=6$ schematic rings. \textbf{(b)}~Stage-wise exact-$D_4$ batch-norm error (shared $D_4$ weights): $150\to 151$ jumps $2.34\times 10^6\times$ at \texttt{Pool1}; native $150^2$ and stride-1 ($N=4$) stay at $10^{-7}$--$10^{-6}$. \textbf{(c)}~$K=6$ masks on $36^2$ (\texttt{CentroidRad}: argmax ring around~$+$).}
+  \caption{Morphology, parity audit, and exact-$D_4$ readouts. (a)~MiraBest FRI and FRII cutouts with $K=6$ schematic rings. (b)~Stage-wise exact-$D_4$ relative error with shared $D_4$ weights: padding $150\to 151$ jumps $2.34\times 10^6\times$ at \texttt{Pool1}, whereas native $150^2$ and stride-1 ($N=4$) stay at $10^{-7}$--$10^{-6}$. (c)~$K=6$ masks on $36^2$ (Centred Gaussian shows the argmax ring around~$+$).}
   \label{fig:mechanism}
 \end{figure}
 
 \section{Experimental Setup and Controls}
 \label{sec:protocol}
 
-We use \texttt{PyTorch 2.15.0}, \texttt{NumPy 1.26.4}, and \texttt{e2cnn 0.2.3} on MiraBest~\cite{porter2023mirabest}: $833$ \emph{Confident} ($397$ FRI, $436$ FRII) and $389$ \emph{Uncertain} ($194$/$195$) cutouts ($1{,}222$ unique MD5 hashes, $\mu=0.0031, \sigma=0.0350$~\cite{scaife2021code}, $0.00$ PIL-$0^\circ$ error). Five experiments test each mechanism:
-\emph{(1)~Parity audit:} shared untrained weights ($N=16$; equal-batch $N=4$ stride-1 control) for $D_4$/$D_{16}$ trunks on $150^2$ vs.\ post-padding $151^2$.
-\emph{(2)~Short-budget CV \& 3-seed check:} stratified 5-fold CV over $833$ Confident galaxies ($18\%$ val checkpointing, $60$~ep, bs $110$, $300$ steps, Adam $\text{lr}=10^{-3}$, cosine decay, $\text{wd}=10^{-5}$, continuous $O(2)$ aug on $150^2$) across \texttt{Vanilla} ($3\times 3$ BlurPool~\cite{zhang2019making}) and five $D_4$ heads, plus 3 seeds ($2{,}499$ evals/head) for \texttt{Global-6Stat}, \texttt{OrbitPerm}, and \texttt{Radial}.
-\emph{(3)~Long-budget E2E CV:} same folds/optimiser with $120$~ep, bs $64$ ($1{,}080$ steps) across six $D_4$ heads (including \texttt{FixedGaussRad}) plus exact 8-view $D_4$-TTA (full-group logit averaging~\cite{puny2022frame} of \texttt{Flatten}).
-\emph{(4)~Crossed frozen trunks:} refitting five heads on frozen Flatten/Radial trunks ($300$-step $O(2)$ vs.\ $3.4\text{k}$-step 8-view).
-\emph{(5)~Off-centre shifts \& Uncertain:} zero-padded integer shifts $\Delta\in\{0,2,4,8,12\}$~px across four cardinal directions before normalisation ($833$ canonical at $\Delta=0$, $3{,}332$ shifted evals per nonzero $\Delta$, exact $D_4$ per shifted cutout), plus short-budget Uncertain ($389\times 5 = 1{,}945$ evals/head).
-We report canonical accuracy, unclipped logit NLL, 10-bin ECE, exact $D_4$ flips, WC-$D_4$, 32-view PIL flips ($22.5^\circ\times$ reflection), Holm-adjusted exact McNemar $p$-values, and conditional paired bootstrap $95\%$ CIs.
+All experiments use \texttt{PyTorch 2.15.0}, \texttt{NumPy 1.26.4}, and \texttt{e2cnn 0.2.3} on MiraBest~\cite{porter2023mirabest}: $833$ \emph{Confident} ($397$ FRI, $436$ FRII) and $389$ \emph{Uncertain} ($194$/$195$) cutouts ($1{,}222$ unique MD5 hashes, $\mu=0.0031, \sigma=0.0350$~\cite{scaife2021code}, $0.00$ PIL-$0^\circ$ error). We run five sets of checks. First, a parity audit compares $D_4$ and $D_{16}$ trunks with shared untrained weights ($N=16$; equal-batch $N=4$ stride-1 control) on $150^2$ versus post-padding $151^2$. Second, we run stratified five-fold cross-validation on the $833$ Confident galaxies ($18\%$ validation split, $60$ epochs, batch size $110$, $300$ steps, Adam $\text{lr}=10^{-3}$, cosine decay, weight decay $10^{-5}$, continuous $O(2)$ augmentation on $150^2$) for a Vanilla baseline ($3\times 3$ BlurPool~\cite{zhang2019making}) and five $D_4$ heads, plus three seeds ($2{,}499$ evaluations per head) for Global statistics, Orbit-union, and Radial. Third, we train on the same five folds for up to $120$ epochs with batch size $64$ ($1{,}080$ steps) across six $D_4$ heads, alongside exact 8-view $D_4$ test-time augmentation (full-group logit averaging~\cite{puny2022frame} of Flatten). Fourth, we refit five heads on frozen Flatten and Radial trunks under $300$-step $O(2)$ and $3.4\text{k}$-step 8-view schedules. Fifth, we test zero-padded integer shifts $\Delta\in\{0,2,4,8,12\}$ pixels across four cardinal directions before normalisation ($833$ canonical cutouts at $\Delta=0$; $3{,}332$ shifted evaluations per nonzero $\Delta$, with exact $D_4$ tested on each shifted cutout) and evaluate the short-budget models on Uncertain ($1{,}945$ evaluations per head). We report canonical accuracy, unclipped logit NLL, 10-bin ECE, exact $D_4$ flips, worst-case $D_4$ accuracy (WC-$D_4$), 32-view PIL flips ($22.5^\circ\times$ reflection), Holm-adjusted exact McNemar $p$-values, and conditional paired bootstrap $95\%$ CIs.
 
 \section{Results}
 \label{sec:results}
 
 \begin{table}[!t]
 \centering
-\caption{\textbf{5-fold CV on MiraBest Confident ($N=833$, native $150^2$).} Top: long-budget E2E ($120$~ep, $1{,}080$ steps) + exact 8-view $D_4$-TTA (Passes = full-model passes). Bottom: short-budget ($60$~ep, $300$ steps) \& 3-seed means ($2{,}499$ evals/head). \textbf{WC-$D_4$}: correct in all 8 exact $D_4$ views. `---' = not evaluated.}
+\caption{Five-fold cross-validation on MiraBest Confident ($N=833$, native $150^2$). Top: $120$-epoch training ($1{,}080$ steps) and exact 8-view $D_4$-TTA (Passes = full-model passes). Bottom: $60$-epoch training ($300$ steps) and three-seed means ($2{,}499$ evaluations per head). WC-$D_4$: correct in all eight exact $D_4$ views; `---' indicates not evaluated.}
 \label{tab:main_cv}
 \scriptsize
 \setlength{\tabcolsep}{1.7pt}
@@ -95,39 +89,39 @@ We report canonical accuracy, unclipped logit NLL, 10-bin ECE, exact $D_4$ flips
 \toprule
 \textbf{Model ($150^2$)} & \textbf{Head Params} & \textbf{Passes} & \textbf{Acc (\%)} & \textbf{WC-$D_4$} & \textbf{NLL} & \textbf{ECE} & \textbf{Exact $D_4$} & \textbf{PIL32} \\
 \midrule
-\multicolumn{9}{@{}l}{\textit{Long-budget E2E ($120$ ep, $1{,}080$ steps; mean best val ep: Flat $36.2$, Rad $59.4$, OrbP $72.4$, FixG $80.4$, CentR $91.8$, GAP $95.8$)}} \\
+\multicolumn{9}{@{}l}{\textit{120 epochs, 1,080 steps (mean best validation epochs in App.~\ref{app:stats})}} \\
 $D_4$ Flatten & $2{,}498{,}774$ & $1\times$ & $92.20\ (768)$ & $84.39$ & $0.241$ & $0.038$ & $104\ (12.5\%)$ & $158\ (19.0\%)$ \\
-$D_4$ Flatten + $D_4$-TTA & $2{,}498{,}774$ & $8\times$ & $92.80\ (773)$ & $92.80$ & $0.196$ & $0.023$ & $\mathbf{0\ (0.0\%)}$ & --- \\
-$D_4$ GAP & $12{,}374$ & $1\times$ & $87.03\ (725)$ & $87.03$ & $0.320$ & $0.027$ & $\mathbf{0\ (0.0\%)}$ & $64\ (7.7\%)$ \\
-$D_4$ OrbitPerm ($K=6$) & $21{,}974$ & $1\times$ & $\mathbf{91.84\ (765)}$ & $\mathbf{91.84}$ & $\mathbf{0.218}$ & $0.025$ & $\mathbf{0\ (0.0\%)}$ & $67\ (8.0\%)$ \\
-$D_4$ Radial ($K=6$) & $21{,}974$ & $1\times$ & $90.28\ (752)$ & $90.28$ & $0.279$ & $0.029$ & $\mathbf{0\ (0.0\%)}$ & $45\ (5.4\%)$ \\
-$D_4$ FixedGaussRad ($K=6$) & $21{,}974$ & $1\times$ & $91.00\ (758)$ & $91.00$ & $0.250$ & $0.024$ & $\mathbf{0\ (0.0\%)}$ & $\mathbf{39\ (4.7\%)}$ \\
-$D_4$ CentroidRad ($K=6$) & $21{,}974$ & $1\times$ & $89.68\ (747)$ & $89.68$ & $0.265$ & $\mathbf{0.020}$ & $\mathbf{0\ (0.0\%)}$ & $55\ (6.6\%)$ \\
+$D_4$ Flatten + $D_4$-TTA & $2{,}498{,}774$ & $8\times$ & $92.80\ (773)$ & $92.80$ & $0.196$ & $0.023$ & $0\ (0.0\%)$ & --- \\
+$D_4$ GAP & $12{,}374$ & $1\times$ & $87.03\ (725)$ & $87.03$ & $0.320$ & $0.027$ & $0\ (0.0\%)$ & $64\ (7.7\%)$ \\
+$D_4$ Orbit-union ($K=6$) & $21{,}974$ & $1\times$ & $\mathbf{91.84\ (765)}$ & $\mathbf{91.84}$ & $\mathbf{0.218}$ & $0.025$ & $0\ (0.0\%)$ & $67\ (8.0\%)$ \\
+$D_4$ Radial ($K=6$) & $21{,}974$ & $1\times$ & $90.28\ (752)$ & $90.28$ & $0.279$ & $0.029$ & $0\ (0.0\%)$ & $45\ (5.4\%)$ \\
+$D_4$ Fixed Gaussian ($K=6$) & $21{,}974$ & $1\times$ & $91.00\ (758)$ & $91.00$ & $0.250$ & $0.024$ & $0\ (0.0\%)$ & $\mathbf{39\ (4.7\%)}$ \\
+$D_4$ Centred Gaussian ($K=6$) & $21{,}974$ & $1\times$ & $89.68\ (747)$ & $89.68$ & $0.265$ & $\mathbf{0.020}$ & $0\ (0.0\%)$ & $55\ (6.6\%)$ \\
 \midrule
-\multicolumn{9}{@{}l}{\textit{Short-budget E2E ($60$ ep, $300$ steps) \& 3-seed check}} \\
+\multicolumn{9}{@{}l}{\textit{60 epochs, 300 steps and three-seed check}} \\
 Vanilla (Blur + $O_2$) & $2{,}498{,}774$ & $1\times$ & $91.84\ (765)$ & $83.55$ & $0.239$ & $0.025$ & $111\ (13.3\%)$ & $165\ (19.8\%)$ \\
 $D_4$ Flatten & $2{,}498{,}774$ & $1\times$ & $90.88\ (757)$ & $85.59$ & $0.226$ & $0.026$ & $82\ (9.8\%)$ & $131\ (15.7\%)$ \\
-$D_4$ GAP & $12{,}374$ & $1\times$ & $80.67\ (672)$ & $80.67$ & $0.446$ & $0.074$ & $\mathbf{0\ (0.0\%)}$ & $99\ (11.9\%)$ \\
-\multicolumn{9}{@{}l}{\textit{3-seed ($2{,}499$ evals):} Glob-6Stat $85.23{\pm}0.52\%$ (PIL $14.0\%$); OrbitPerm $86.99{\pm}0.80\%$ ($8.8\%$); \textbf{Radial} $\mathbf{87.92{\pm}0.49\%}$ ($\mathbf{5.6\%}$).} \\
+$D_4$ GAP & $12{,}374$ & $1\times$ & $80.67\ (672)$ & $80.67$ & $0.446$ & $0.074$ & $0\ (0.0\%)$ & $99\ (11.9\%)$ \\
+\multicolumn{9}{@{}l}{\textit{Three-seed means:} Global statistics $85.23{\pm}0.52\%$ (PIL $14.0\%$); Orbit-union $86.99{\pm}0.80\%$ ($8.8\%$); Radial $87.92{\pm}0.49\%$ ($5.6\%$).} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Parity audit (Fig.~\ref{fig:mechanism}b, App.~Table~\ref{tab:app_audit}).} On native $150^2$, exact-$D_4$ error stays at float32 noise (\texttt{Conv1} $1.07\times 10^{-7}$ to \texttt{GPool} $4.58\times 10^{-7}$ in $D_4$; $8.68\times 10^{-7}$ in $D_{16}$). On post-padding $151^2$ with shared weights, \texttt{Conv1} stays exact ($1.07\times 10^{-7}$), then \texttt{Pool1} jumps $2.34\times 10^6\times$ to $24.93\%$ (max $36.13\%$); stride-1 ($N=4$) restores $1.20\times 10^{-7}$ ($D_4$) and $1.21\times 10^{-7}$ ($D_{16}$). On $150^2$, all untrained invariant heads---including \texttt{FixedGaussRad} ($1.94\times 10^{-7}$) and \texttt{CentroidRadial} ($2.77\times 10^{-7}$, max over $N=8$)---keep logit std $\le 1.05\times 10^{-6}$ ($0\%$ flips) vs.\ \texttt{Flatten}'s $0.340$ ($12.5\%$, $D_4$) and $0.176$ ($62.5\%$, $D_{16}$), while $151^2$ injects $6.25\times 10^{-4}$--$5.55\times 10^{-2}$ jitter into tested $D_4$ invariant heads.
+\textbf{Parity audit (Fig.~\ref{fig:mechanism}b, App.~Table~\ref{tab:app_audit}).} On native $150^2$, exact-$D_4$ error stays at float32 noise (\texttt{Conv1} $1.07\times 10^{-7}$ to \texttt{GPool} $4.58\times 10^{-7}$ in $D_4$; $8.68\times 10^{-7}$ in $D_{16}$). On post-padding $151^2$ with shared weights, \texttt{Conv1} stays exact ($1.07\times 10^{-7}$), then \texttt{Pool1} jumps $2.34\times 10^6\times$ to $24.93\%$ (max $36.13\%$); stride-1 ($N=4$) restores $1.20\times 10^{-7}$ ($D_4$) and $1.21\times 10^{-7}$ ($D_{16}$). On $150^2$, all untrained invariant heads, including Fixed Gaussian ($1.94\times 10^{-7}$) and Centred Gaussian ($2.77\times 10^{-7}$, max over $N=8$), keep logit std $\le 1.05\times 10^{-6}$ ($0\%$ flips) vs.\ Flatten's $0.340$ ($12.5\%$, $D_4$) and $0.176$ ($62.5\%$, $D_{16}$), while $151^2$ injects $6.25\times 10^{-4}$--$5.55\times 10^{-2}$ jitter into tested $D_4$ invariant heads.
 
-\textbf{Accuracy, orientation stability, TTA, and schedule (Table~\ref{tab:main_cv}, Fig.~\ref{fig:pareto}a,c).} Under $300$ steps, $D_4$ \texttt{Flatten} ($90.88\%$) flips on 82/833 ($9.8\%$) galaxies under exact $D_4$ ($34$ FRI, $48$ FRII; $27/82$ had confidence $>80\%$, median logit swing $2.69$, max $12.68$), cutting WC-$D_4$ to $85.59\%$ ($83.55\%$ for \texttt{Vanilla}). \texttt{GAP} pays $-10.20$~pp ($p=1.5\times 10^{-10}$). Across 3 seeds, \texttt{Radial} ($87.92\%$) beats \texttt{Global-6Stat} ($85.23\%$) on every seed and cuts PIL32 flips $14.0\to 5.6\%$.
-Under $120$~ep ($1{,}080$ steps), \texttt{Flatten} stops early (ep~$36.2$, $92.20\%$, $104$ flips, WC-$D_4=84.39\%$); 8-view $D_4$-TTA hits $92.80\%$ (NLL $0.196$, ECE $0.023$, $0$ flips) at $8$ passes (an equivariant trunk can amortise trunk compute across the 8 MLP views). Invariant heads converge later (ep~$59.4$--$95.8$) at $1\times$ pass and $113.7\times$ fewer head weights: \texttt{GAP} trails by $-5.16$~pp ($p=1.5\times 10^{-4}$), \texttt{OrbitPerm} reaches $91.84\%$ (NLL $0.218$, $0$ flips, $-0.36$~pp vs.\ \texttt{Flatten}, $p=0.824$), \texttt{FixedGaussRad} hits $91.00\%$ (NLL $0.250$) with the lowest PIL32 flips ($4.7\%$, $4\times$ below \texttt{Flatten}), and \texttt{CentroidRadial} hits $89.68\%$ (ECE $0.020$, PIL32 $6.6\%$). \texttt{Radial} also improves under the longer frozen Flatten-trunk refit (Table~\ref{tab:diag}): $88.00\%$ (NLL $0.286$) $\to$ $91.60\%$ ($763/833$, NLL $0.251$).
+\textbf{Accuracy, orientation stability, TTA, and schedule (Table~\ref{tab:main_cv}, Fig.~\ref{fig:pareto}a,c).} Under $300$ steps, $D_4$ Flatten ($90.88\%$) flips on 82/833 ($9.8\%$) galaxies under exact $D_4$ ($34$ FRI, $48$ FRII; $27/82$ had confidence $>80\%$, median logit swing $2.69$, max $12.68$), cutting WC-$D_4$ to $85.59\%$ ($83.55\%$ for Vanilla). GAP pays $-10.20$~pp ($p=1.5\times 10^{-10}$). Across three seeds, Radial ($87.92\%$) beats Global statistics ($85.23\%$) on every seed and cuts PIL32 flips from $14.0\%$ to $5.6\%$.
+Under $120$ epochs ($1{,}080$ steps), Flatten reaches its best validation loss early (mean epoch $36.2$, $92.20\%$, $104$ flips, WC-$D_4=84.39\%$), while 8-view $D_4$-TTA reaches $92.80\%$ (NLL $0.196$, ECE $0.023$, $0$ flips) at eight passes (an equivariant trunk can amortise trunk compute across the eight MLP views). The invariant heads converge later (epochs $59.4$--$95.8$) in one pass with $113.7\times$ fewer head weights. GAP trails Flatten by $-5.16$~pp ($p=1.5\times 10^{-4}$), whereas Orbit-union reaches $91.84\%$ accuracy (NLL $0.218$, $-0.36$~pp vs.\ Flatten, $p=0.824$) with no label changes across the eight grid transformations. Fixed Gaussian reaches $91.00\%$ with the lowest PIL32 flip rate ($4.7\%$, four times below Flatten), and Centred Gaussian reaches $89.68\%$ (ECE $0.020$). Radial also improves under the longer frozen Flatten-trunk refit (Table~\ref{tab:diag}), rising from $88.00\%$ (NLL $0.286$) to $91.60\%$ ($763/833$, NLL $0.251$).
 
 \begin{figure}[!t]
   \centering
   \includegraphics[width=0.75\textwidth]{figures/fig2_pareto_and_shifts.pdf}
-  \caption{\textbf{Accuracy, orientation stability, and off-centre stress ($N=833$).} \textbf{(a)}~Long-budget CV accuracy vs.\ 32-view PIL flip rate (arrow: \texttt{Flatten} canonical $\to$ WC-$D_4$). \textbf{(b)}~Mean accuracy over 4 cardinal shifts ($\Delta=0$--$12$~px): smooth Gaussian rings (\texttt{FixedGauss}) recover $+6.1$~pp over hard \texttt{Radial} at $12$~px, and dynamic centring (\texttt{CentroidRad}) adds $+11.5$~pp more, staying flat near $90\%$. \textbf{(c)}~Training regimes (short E2E, long E2E, 8-view frozen Flatten trunk).}
+  \caption{Classification accuracy under changes in orientation and cutout position ($N=833$). (a)~Long-budget CV accuracy vs.\ 32-view PIL flip rate (arrow: Flatten canonical to WC-$D_4$). (b)~Mean accuracy over four cardinal shifts ($\Delta=0$--$12$~px): Fixed Gaussian recovers $+6.1$~pp over hard Radial at $12$~px, and Centred Gaussian adds $+11.5$~pp more, staying near $90\%$. (c)~Training regimes (short E2E, long E2E, 8-view frozen Flatten trunk).}
   \label{fig:pareto}
 \end{figure}
 
 \begin{table}[!t]
 \centering
-\caption{\textbf{Diagnostic controls:} Off-centre shift Acc (\%) at $\Delta{=}0,4,8,12$~px (invariant heads: $0.0\%$ $D_4$ flips; \texttt{Flatten}: $12.5{\to}33.2\%$), frozen Flatten-trunk refits ($N{=}833$), and short-budget Uncertain ($N{=}389$, $1{,}945$ evals/head). `---' = not evaluated.}
+\caption{Off-centre shift accuracy (\%) at $\Delta{=}0,4,8,12$~px (invariant heads: $0.0\%$ $D_4$ flips; Flatten: $12.5{\to}33.2\%$), frozen Flatten-trunk refits ($N{=}833$), and short-budget Uncertain ($N{=}389$, $1{,}945$ evaluations per head). `---' indicates not evaluated.}
 \label{tab:diag}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -137,16 +131,16 @@ Under $120$~ep ($1{,}080$ steps), \texttt{Flatten} stops early (ep~$36.2$, $92.2
 \textbf{Head} & $\Delta{=}0$ & $\Delta{=}4$ & $\Delta{=}8$ & $\Delta{=}12$ & $300$ steps & $3.4\text{k}$ steps & Acc & $D_4$ & PIL32 \\
 \midrule
 $D_4$ Flatten & $92.20$ & $83.28$ & $66.39$ & $66.45$ & $91.36$ / $0.217$ & $91.00$ / $0.351$ & $64.5$ & $21.9$ & $33.7$ \\
-$D_4$ GAP & $87.03$ & $87.15$ & $87.15$ & $86.88$ & $83.91$ / $0.474$ & $84.27$ / $0.366$ & $63.4$ & $\mathbf{0.0}$ & $16.2$ \\
-$D_4$ OrbitPerm & $91.84$ & $84.66$ & $67.35$ & $64.32$ & $87.27$ / $0.315$ & $89.08$ / $0.296$ & $63.4$ & $\mathbf{0.0}$ & $16.5$ \\
-$D_4$ Radial & $90.28$ & $89.56$ & $78.66$ & $72.21$ & $88.00$ / $0.286$ & $\mathbf{91.60}$ / $\mathbf{0.251}$ & $63.3$ & $\mathbf{0.0}$ & $\mathbf{11.0}$ \\
-$D_4$ FixedGaussRad & $91.00$ & $89.74$ & $86.37$ & $78.33$ & --- & --- & --- & --- & --- \\
-\textbf{$D_4$ CentroidRad} & $89.68$ & $\mathbf{89.92}$ & $\mathbf{90.07}$ & $\mathbf{89.86}$ & --- & --- & --- & --- & --- \\
+$D_4$ GAP & $87.03$ & $87.15$ & $87.15$ & $86.88$ & $83.91$ / $0.474$ & $84.27$ / $0.366$ & $63.4$ & $0.0$ & $16.2$ \\
+$D_4$ Orbit-union & $91.84$ & $84.66$ & $67.35$ & $64.32$ & $87.27$ / $0.315$ & $89.08$ / $0.296$ & $63.4$ & $0.0$ & $16.5$ \\
+$D_4$ Radial & $90.28$ & $89.56$ & $78.66$ & $72.21$ & $88.00$ / $0.286$ & $\mathbf{91.60}$ / $\mathbf{0.251}$ & $63.3$ & $0.0$ & $\mathbf{11.0}$ \\
+$D_4$ Fixed Gaussian & $91.00$ & $89.74$ & $86.37$ & $78.33$ & --- & --- & --- & --- & --- \\
+$D_4$ Centred Gaussian & $89.68$ & $\mathbf{89.92}$ & $\mathbf{90.07}$ & $\mathbf{89.86}$ & --- & --- & --- & --- & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Off-centre cutout shifts (Table~\ref{tab:diag}, Fig.~\ref{fig:pareto}b).} Shifting cutouts by $\Delta\in\{2,4,8,12\}$~px separates smooth ring weighting from dynamic centring. At $\Delta=12$~px, \texttt{Flatten} drops to $66.45\%$ ($-25.8$~pp; $D_4$ flips $12.5\to 33.2\%$), \texttt{OrbitPerm} to $64.32\%$ ($-27.5$~pp), and hard-annulus \texttt{Radial} to $72.21\%$ ($-18.1$~pp). Smooth fixed-centre Gaussian rings (\texttt{FixedGaussRad}) recover $+6.12$~pp ($78.33\%$), yet still drop $-12.67$~pp from $\Delta=0$. Anchoring identical rings to the activation centroid (\texttt{CentroidRadial}) holds mean accuracy at $89.68$--$90.07\%$ with $0.0\%$ exact $D_4$ flips ($47/833$ galaxies change label in $\ge 1$ direction at $12$~px; joint 4-dir acc $87.27\%$)---beating \texttt{FixedGaussRad} by $+11.52\pm 2.22$~pp, \texttt{Flatten} by $+23.41\pm 2.48$~pp, \texttt{OrbitPerm} by $+25.54\pm 2.85$~pp, and \texttt{GAP} by $+2.97\pm 2.01$~pp (conditional OOF $\text{mean}\pm 1.96\,\text{SE}$). On short-budget Uncertain ($389$), accuracy is $63$--$65\%$, invariant heads keep $0.0\%$ exact flips ($21.9\%$ for \texttt{Flatten}), and \texttt{Radial} cuts PIL32 flips $3\times$ ($33.7\to 11.0\%$).
+\textbf{Off-centre cutout shifts (Table~\ref{tab:diag}, Fig.~\ref{fig:pareto}b).} Shifting cutouts by $\Delta\in\{2,4,8,12\}$ pixels separates smooth ring weighting from dynamic centring. At $\Delta=12$ pixels, Flatten drops to $66.45\%$ ($-25.8$~pp; $D_4$ flips $12.5\to 33.2\%$), Orbit-union to $64.32\%$ ($-27.5$~pp), and hard-annulus Radial to $72.21\%$ ($-18.1$~pp). Fixed Gaussian recovers $+6.12$~pp ($78.33\%$), yet still drops $-12.67$~pp from $\Delta=0$. Centring the same rings on the activation centroid (Centred Gaussian) holds mean accuracy at $89.68$--$90.07\%$ with $0.0\%$ exact $D_4$ flips, improving over Fixed Gaussian by $+11.52\pm 2.22$~pp at $12$ pixels (conditional OOF $\text{mean}\pm 1.96\,\text{SE}$; full pairwise margins in App.~Table~\ref{tab:app_shifts}). Accuracy across all four shift directions was $87.27\%$, and $47$ of $833$ galaxies changed label in at least one direction. On short-budget Uncertain ($389$), accuracy is $63$--$65\%$, invariant heads keep $0.0\%$ exact flips ($21.9\%$ for Flatten), and Radial cuts PIL32 flips threefold ($33.7\to 11.0\%$).
 
 \section{Discussion, Limitations, and Conclusion}
 \label{sec:conclusion}
@@ -221,7 +215,7 @@ CentroidRad$^\ddagger$ ($K=6$) & $96$ & $21{,}974$ & $2.77\mathrm{e}{-7}\ (0\%)$
 
 \begin{table}[!htbp]
 \centering
-\caption{\textbf{Long-budget end-to-end paired contrasts ($N=833$, $120$~ep, bs $64$, $1{,}080$ steps).} Unadjusted analytically computed conditional paired bootstrap $95\%$ CIs, exact two-sided McNemar $p$-values (Holm-adjusted over the 10-contrast family), discordant wins/losses, and per-fold net wins.}
+\caption{Long-budget end-to-end paired contrasts ($N=833$, $120$ epochs, batch size $64$, $1{,}080$ steps). Mean best validation epochs across the five folds: Flatten $36.2$, Radial $59.4$, Orbit-union $72.4$, Fixed Gaussian $80.4$, Centred Gaussian $91.8$, GAP $95.8$. Unadjusted conditional paired bootstrap $95\%$ CIs, exact two-sided McNemar $p$-values (Holm-adjusted over the 10-contrast family), discordant wins/losses, and per-fold net wins.}
 \label{tab:app_w1_contrasts}
 \scriptsize
 \setlength{\tabcolsep}{3.2pt}
@@ -295,6 +289,6 @@ $D_4$ FixedGaussRad & $91.00\ (0.0\%)$ & $90.28\ (0.0\%)$ & $89.74\ (0.0\%)$ & $
 \end{tabular}
 \end{table}
 
-\paragraph{Reproducibility summary.} Experiments used \texttt{PyTorch 2.15.0}, \texttt{NumPy 1.26.4}, and \texttt{e2cnn 0.2.3} on Apple Silicon MPS with fixed seeds. Persisted CSVs in \texttt{results/} store per-galaxy canonical logits, all 8 exact $D_4$ margins (plus 32 PIL margins for W1, \texttt{FixedGaussRad}, and multi-seed runs), and summary flip indicators. The audit script (\texttt{audit\_workshop\_tables.py} in \texttt{experiments/}) deterministically recomputes and verifies all tables and contrasts in under $5$~seconds without retraining.
+\paragraph{Reproducibility summary.} Experiments used \texttt{PyTorch 2.15.0}, \texttt{NumPy 1.26.4}, and \texttt{e2cnn 0.2.3} on Apple Silicon MPS with fixed seeds. Persisted CSVs in \texttt{results/} store per-galaxy canonical logits, all eight exact $D_4$ margins (plus 32 PIL margins for long-budget, Fixed Gaussian, and multi-seed runs), and summary flip indicators. Running \texttt{experiments/audit\_workshop\_tables.py} recomputes the main accuracy and flip rates and the paired contrasts from the saved CSVs without retraining.
 
 \end{document}

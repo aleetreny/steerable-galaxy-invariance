@@ -27,7 +27,7 @@ os.makedirs(FIG_DIR, exist_ok=True)
 
 sys.path.insert(0, os.path.join(ROOT, "experiments"))
 from MiraBest import MBFRConfident
-from run_p1_controls import OrbitPermPool2d
+from run_readout_controls import OrbitPermPool2d
 
 DATA_DIR = os.path.join(ROOT, "data", "mirabest")
 if not os.path.exists(os.path.join(DATA_DIR, "batches")):

@@ -44,12 +44,12 @@ warnings.filterwarnings("ignore")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from MiraBest import MBFRConfident, MBFRUncertain
-from run_option2_final import (
+from run_baselines import (
     DEVICE, DATAMEAN, DATATSTD,
     DNSteerableLeNetFinal, apply_d4_exact, to_raw_01, to_norm_tensor,
     gpu_rotate_batch, precompute_d16_orbits_pil,
 )
-from run_p1_controls import DNSteerableLeNetExtended, OrbitPermPool2d, evaluate_per_galaxy_full
+from run_readout_controls import DNSteerableLeNetExtended, OrbitPermPool2d, evaluate_per_galaxy_full
 
 WORKSHOP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workshop_ml4ps")
 
@@ -421,12 +421,12 @@ def run_stage_w2(epochs=60, bs=64, seeds=(42, 43, 44)):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", choices=["w1", "w2", "all"], default="w1")
-    parser.add_argument("--w1-epochs", type=int, default=150)
+    parser.add_argument("--epochs", "--w1-epochs", dest="w1_epochs", type=int, default=150)
     parser.add_argument("--w2-epochs", type=int, default=60)
     parser.add_argument("--bs", type=int, default=64)
     args = parser.parse_args()
 
-    if args.stage in ("w1", "all"):
+    if args.stage in ("long-cv", "w1", "all"):
         run_stage_w1(epochs=args.w1_epochs, bs=args.bs)
     if args.stage in ("w2", "all"):
         run_stage_w2(epochs=args.w2_epochs, bs=args.bs)

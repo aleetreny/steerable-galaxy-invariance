@@ -27,8 +27,8 @@ PARENT = os.path.dirname(ROOT)
 sys.path.insert(0, os.path.join(ROOT, "experiments"))
 
 from MiraBest import MBFRConfident
-from run_option2_final import DEVICE, apply_d4_exact, to_raw_01, to_norm_tensor, precompute_d16_orbits_pil
-from run_p1_controls import evaluate_per_galaxy_full
+from run_baselines import DEVICE, apply_d4_exact, to_raw_01, to_norm_tensor, precompute_d16_orbits_pil
+from run_readout_controls import evaluate_per_galaxy_full
 from run_workshop_experiments import DNSteerableLeNetWorkshop, train_workshop, evaluate_offcenter_shifts
 
 RES_DIR = os.path.join(ROOT, "results")

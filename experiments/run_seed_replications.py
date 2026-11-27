@@ -20,11 +20,11 @@ warnings.filterwarnings("ignore")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from MiraBest import MBFRConfident
-from run_option2_final import (
+from run_baselines import (
     DEVICE, OUT_DIR, DNSteerableLeNetFinal,
     to_raw_01, to_norm_tensor, precompute_d16_orbits_pil, train_with_curves,
 )
-from run_p1_controls import DNSteerableLeNetExtended, evaluate_per_galaxy_full
+from run_readout_controls import DNSteerableLeNetExtended, evaluate_per_galaxy_full
 
 
 def main():

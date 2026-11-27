@@ -144,7 +144,7 @@ def main():
         fw = [int(ga[ga["fold"] == f]["correct"].sum() - gb[gb["fold"] == f]["correct"].sum()) for f in range(5)]
         rows.append((a, b, diff, lo, hi, w, l, pv, fw))
     holm = holm_adjust([r[7] for r in rows])
-    print("\n--- All 9 Long-Budget Contrasts (Table 4) ---")
+    print("\n--- All 10 Long-Budget Contrasts (Table 4) ---")
     for (a, b, diff, lo, hi, w, l, pv, fw), hp in zip(rows, holm):
         print(f"  {a:17s} - {b:17s}: {diff:+6.2f} [{lo:+6.2f}, {hi:+6.2f}] W/L={w:3d}/{l:3d} p={pv:.4g} (Holm={hp:.4g}) folds={fw}")
 
@@ -200,7 +200,7 @@ def main():
         g = df_unc[df_unc["model"] == mn]
         print(f"  Uncertain {mn:16s} | n={len(g)} Acc={g['correct'].mean()*100:4.1f}% D4={g['d4_flipped'].mean()*100:4.1f}% PIL32={g['d16_flipped'].mean()*100:4.1f}%")
 
-    print("\nALL AUDIT CHECKS PASSED!")
+    print("\nSummary statistics computed.")
 
 
 if __name__ == "__main__":

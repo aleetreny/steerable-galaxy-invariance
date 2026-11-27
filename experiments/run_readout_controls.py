@@ -19,7 +19,7 @@ warnings.filterwarnings("ignore")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from MiraBest import MBFRConfident, MBFRUncertain
-from run_option2_final import (
+from run_baselines import (
     DEVICE, OUT_DIR, DATAMEAN, DATATSTD,
     DNSteerableLeNetFinal, RadialRingPool2d, Global6StatPool2d,
     apply_d4_exact, to_raw_01, to_norm_tensor, gpu_rotate_batch,
