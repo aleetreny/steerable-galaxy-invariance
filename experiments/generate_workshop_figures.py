@@ -171,8 +171,14 @@ def make_fig2():
     fig, axes = plt.subplots(1, 3, figsize=(5.5, 2.22), gridspec_kw={"width_ratios": [1.15, 1.25, 1.05], "wspace": 0.34})
     fig.subplots_adjust(left=0.08, right=0.985, top=0.86, bottom=0.20)
 
-    df_w1 = pd.read_csv(os.path.join(RES_DIR, "w1_long_e2e_predictions.csv"))
-    df_sh = pd.read_csv(os.path.join(RES_DIR, "w3_offcenter_shift_predictions.csv"))
+    df_w1 = pd.concat([
+        pd.read_csv(os.path.join(RES_DIR, "w1_long_e2e_predictions.csv")),
+        pd.read_csv(os.path.join(RES_DIR, "w1_fixed_gauss_predictions.csv")),
+    ], ignore_index=True)
+    df_sh = pd.concat([
+        pd.read_csv(os.path.join(RES_DIR, "w3_offcenter_shift_predictions.csv")),
+        pd.read_csv(os.path.join(RES_DIR, "w3_fixed_gauss_shift_predictions.csv")),
+    ], ignore_index=True)
     df_2b = pd.concat([
         pd.read_csv(os.path.join(RES_DIR, "final_2b_galaxy_predictions.csv")),
         pd.read_csv(os.path.join(RES_DIR, "p1_2b_orbitperm_predictions.csv")),
@@ -185,11 +191,12 @@ def make_fig2():
     # --- Panel (a): Long-budget Pareto (Accuracy vs 32-view PIL Flip Rate) ---
     ax = axes[0]
     specs = [
-        ("D4_Flatten",        "Flatten\n(12.5% $D_4$)", C_FLAT, "o", (-34, -22)),
-        ("D4_GAP",            "GAP",                    C_GAP,  "s", (5, -3)),
-        ("D4_OrbitPerm_K6",   "OrbitPerm",              C_ORB,  "D", (5, 2)),
-        ("D4_Radial_K6",      "Radial",                 C_RAD,  "^", (5, 2)),
-        ("D4_CentroidRad_K6", "CentroidRad",            C_CRAD, "P", (5, -7)),
+        ("D4_Flatten",          "Flatten\n(12.5% $D_4$)", C_FLAT, "o", (-34, -22)),
+        ("D4_GAP",              "GAP",                    C_GAP,  "s", (5, -3)),
+        ("D4_OrbitPerm_K6",     "OrbitPerm",              C_ORB,  "D", (5, 2)),
+        ("D4_FixedGaussRad_K6", "FixedGauss",             C_G6,   "v", (5, 2)),
+        ("D4_Radial_K6",        "Radial",                 C_RAD,  "^", (5, -2)),
+        ("D4_CentroidRad_K6",   "CentroidRad",            C_CRAD, "P", (5, -8)),
     ]
     for mn, lbl, col, mk, offset in specs:
         g = df_w1[df_w1["model"] == mn]
@@ -222,11 +229,12 @@ def make_fig2():
     ax = axes[1]
     deltas = [0, 2, 4, 8, 12]
     curve_specs = [
-        ("D4_CentroidRad_K6", "CentroidRad", C_CRAD, "-P", 1.7, 5),
-        ("D4_GAP",            "GAP",         C_GAP,  "--s", 1.2, 3),
-        ("D4_Radial_K6",      "Radial",      C_RAD,  "-^", 1.3, 4),
-        ("D4_OrbitPerm_K6",   "OrbitPerm",   C_ORB,  "-D", 1.2, 3),
-        ("D4_Flatten",        "Flatten",     C_FLAT, "-o", 1.2, 3),
+        ("D4_CentroidRad_K6",   "CentroidRad", C_CRAD, "-P",  1.7, 6),
+        ("D4_GAP",              "GAP",         C_GAP,  "--s", 1.15, 3),
+        ("D4_FixedGaussRad_K6", "FixedGauss",  C_G6,   "-v",  1.25, 5),
+        ("D4_Radial_K6",        "Radial",      C_RAD,  "-^",  1.2, 4),
+        ("D4_OrbitPerm_K6",     "OrbitPerm",   C_ORB,  "-D",  1.15, 3),
+        ("D4_Flatten",          "Flatten",     C_FLAT, "-o",  1.15, 3),
     ]
     for mn, lbl, col, fmt, lw, z in curve_specs:
         sub = df_sh[df_sh["model"] == mn]

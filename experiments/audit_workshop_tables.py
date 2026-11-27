@@ -112,8 +112,11 @@ def main():
     print("\n" + "=" * 96)
     print("2. LONG-BUDGET END-TO-END 5-FOLD CV (TABLE 1 TOP & TABLE 4, N=833)")
     print("=" * 96)
-    df_w1 = pd.read_csv(os.path.join(RES_DIR, "w1_long_e2e_predictions.csv"))
-    w1_order = ["D4_Flatten", "D4_GAP", "D4_OrbitPerm_K6", "D4_Radial_K6", "D4_CentroidRad_K6"]
+    df_w1 = pd.concat([
+        pd.read_csv(os.path.join(RES_DIR, "w1_long_e2e_predictions.csv")),
+        pd.read_csv(os.path.join(RES_DIR, "w1_fixed_gauss_predictions.csv")),
+    ], ignore_index=True)
+    w1_order = ["D4_Flatten", "D4_GAP", "D4_OrbitPerm_K6", "D4_Radial_K6", "D4_FixedGaussRad_K6", "D4_CentroidRad_K6"]
     base_keys = df_w1[df_w1["model"] == "D4_Flatten"].sort_values("galaxy_id")[["galaxy_id", "fold", "label"]].reset_index(drop=True)
     for mn in w1_order:
         sub = df_w1[df_w1["model"] == mn].sort_values("galaxy_id")
@@ -128,8 +131,10 @@ def main():
 
     w1_pairs = [
         ("D4_GAP", "D4_Flatten"), ("D4_OrbitPerm_K6", "D4_GAP"), ("D4_Radial_K6", "D4_GAP"),
-        ("D4_CentroidRad_K6", "D4_GAP"), ("D4_OrbitPerm_K6", "D4_Flatten"), ("D4_Radial_K6", "D4_Flatten"),
-        ("D4_CentroidRad_K6", "D4_Flatten"), ("D4_Radial_K6", "D4_OrbitPerm_K6"), ("D4_CentroidRad_K6", "D4_Radial_K6"),
+        ("D4_FixedGaussRad_K6", "D4_GAP"), ("D4_CentroidRad_K6", "D4_GAP"),
+        ("D4_OrbitPerm_K6", "D4_Flatten"), ("D4_FixedGaussRad_K6", "D4_Flatten"),
+        ("D4_Radial_K6", "D4_Flatten"), ("D4_CentroidRad_K6", "D4_Flatten"),
+        ("D4_CentroidRad_K6", "D4_FixedGaussRad_K6"),
     ]
     rows = []
     for a, b in w1_pairs:
@@ -146,12 +151,20 @@ def main():
     print("\n" + "=" * 96)
     print("3. OFF-CENTRE SHIFT STRESS TEST (TABLES 2 & 6)")
     print("=" * 96)
-    df_sh = pd.read_csv(os.path.join(RES_DIR, "w3_offcenter_shift_predictions.csv"))
+    df_sh = pd.concat([
+        pd.read_csv(os.path.join(RES_DIR, "w3_offcenter_shift_predictions.csv")),
+        pd.read_csv(os.path.join(RES_DIR, "w3_fixed_gauss_shift_predictions.csv")),
+    ], ignore_index=True)
     for mn in w1_order:
         sub = df_sh[df_sh["model"] == mn]
         vals = [f"{sub[sub['delta_px'] == d]['correct'].mean()*100:5.2f}%" for d in [0, 2, 4, 8, 12]]
         d4s = [f"{sub[sub['delta_px'] == d]['d4_flipped'].mean()*100:4.1f}%" for d in [0, 2, 4, 8, 12]]
-        print(f"  {mn:18s} | Acc [0,2,4,8,12]: " + "  ".join(vals) + " | D4-flip%: " + "  ".join(d4s))
+        print(f"  {mn:20s} | Acc [0,2,4,8,12]: " + "  ".join(vals) + " | D4-flip%: " + "  ".join(d4s))
+    # Paired 95% CI at Delta=12px for CentroidRad - FixedGaussRad (pure dynamic centring gain!)
+    sd12 = df_sh[df_sh["delta_px"] == 12]
+    piv12 = sd12.groupby(["model", "galaxy_id"])["correct"].mean().unstack(0)
+    d_fg = (piv12["D4_CentroidRad_K6"] - piv12["D4_FixedGaussRad_K6"]).values * 100.0
+    print(f"  Delta=12px | CentroidRad - FixedGaussRad: {d_fg.mean():+6.2f} +/- {1.96*d_fg.std(ddof=1)/np.sqrt(len(d_fg)):4.2f} pp (pure dynamic centring!)")
     # Verify CentroidRad 12px per-galaxy shift flips (47/833) & joint 4-dir acc (87.27%)
     cr0 = df_sh[(df_sh["model"] == "D4_CentroidRad_K6") & (df_sh["delta_px"] == 0)].set_index("galaxy_id")["pred"]
     cr12 = df_sh[(df_sh["model"] == "D4_CentroidRad_K6") & (df_sh["delta_px"] == 12)]
