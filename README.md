@@ -2,7 +2,6 @@
 
 Reproducible code, audited per-galaxy predictions, and LaTeX source for our preprint on exact $D_4$ invariance in $E(2)$-steerable radio-galaxy classifiers.
 
-- **Project Page (GitHub Pages):** https://aleetreny.github.io/steerable-galaxy-invariance/
 - **Preprint PDF (direct link):** https://aleetreny.github.io/steerable-galaxy-invariance/paper/preprint.pdf ([`paper/preprint.pdf`](paper/preprint.pdf))
 - **Anonymous Submission PDF (strict 4-page main body + Refs + Appendix):** [`paper/ml4ps_paper.pdf`](paper/ml4ps_paper.pdf)
 - **Deterministic `< 5s` Table Verification:** [`experiments/audit_workshop_tables.py`](experiments/audit_workshop_tables.py)
