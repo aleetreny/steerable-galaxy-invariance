@@ -1,6 +1,8 @@
 # When Does an E(2)-Steerable CNN Guarantee Invariant Galaxy Classification?
 
-Code and per-galaxy predictions for an audit of rotation and reflection invariance on MiraBest ([preprint PDF](https://aleetreny.github.io/steerable-galaxy-invariance/paper/preprint.pdf)).
+Code and per-galaxy predictions for an audit of rotation and reflection invariance on MiraBest.
+
+Paper: [arXiv:2611.39898](https://arxiv.org/abs/2611.39898) ([PDF](https://arxiv.org/pdf/2611.39898)).
 
 ## Overview
 
@@ -56,6 +58,20 @@ python experiments/run_seed_replications.py
 python experiments/run_workshop_experiments.py --stage long-cv --epochs 120 --bs 64
 python experiments/run_fixed_gauss_control.py
 python experiments/generate_workshop_figures.py
+```
+
+## Citation
+
+```bibtex
+@misc{trenyortega2026steerable,
+  title         = {When Does an {E(2)}-Steerable {CNN} Guarantee Invariant Galaxy Classification?},
+  author        = {Treny Ortega, Alejandro},
+  year          = {2026},
+  eprint        = {2611.39898},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2611.39898}
+}
 ```
 
 ## Attribution
